@@ -2655,7 +2655,7 @@ end</pre>
 <tr><td><code>func name … end</code> / <code>call name</code></td><td>User function (no parameters), recursion limited to 32 levels.</td></tr>
 <tr><td><code>continue / toggle / random</code></td><td>Skip the rest of the loop, flip a boolean, write a 0..1 random value.</td></tr>
 <tr><td><code>if / else / end</code></td><td>Conditional branch.</td></tr>
-<tr><td><code>while cond / end</code></td><td>Loop while true (one statement per frame, never freezes the game).</td></tr>
+<tr><td><code>while cond / end</code></td><td>Loop while true. Up to 64 statements run per frame, then the program yields, so a runaway loop cannot freeze the game.</td></tr>
 <tr><td><code>repeat N / end</code></td><td>Repeat N times.</td></tr>
 <tr><td><code>break</code></td><td>Exit the nearest while / repeat.</td></tr>
 <tr><td><code>fail msg</code></td><td>Abort the program with a loud message.</td></tr>

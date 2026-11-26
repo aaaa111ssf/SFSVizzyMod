@@ -28,6 +28,12 @@ namespace SFSVizzyMod
         private readonly Dictionary<string, double> startupVars = new Dictionary<string, double>();
         private bool hadRocket;
 
+        // 每帧最多跑多少条积木。参考 RocketFoundry 的 InstructionsPerTick：
+        // 一句一帧太慢，99 条积木的脚本光骨架就要 1.6 秒
+        private const int StepsPerFrame = 64;
+        private int stepsThisFrame;
+        private int stepFrame = -1;
+
         // 正在执行的那条协程，Fail 靠它判断是不是"这条线的火箭已经没了"
         private RunContext currentCtx;
 
@@ -78,6 +84,7 @@ namespace SFSVizzyMod
             public bool everResolved;   // 曾经成功解析过，之后再没了就是真没了
             public bool dead;           // 选中的火箭没了，只结束这条协程
             public readonly Dictionary<string, double> vars = new Dictionary<string, double>();
+            public int varsFrame = -1;   // 世界变量是哪一帧取的，同帧不重复算
         }
 
         private sealed class EventState
@@ -555,9 +562,23 @@ namespace SFSVizzyMod
                 CheckRocket(ctx);
                 if (!IsRunning) yield break;
 
-                // 每条语句至少跨一帧 —— 防止空 while 死循环冻住游戏
-                yield return null;
+                // 一帧内跑满预算才让出去，别再一句一帧。
+                // 空 while 也照样会被这条拦住，不会冻住游戏
+                if (SpendStep()) yield return null;
             }
+        }
+
+        // 记一条积木。返回 true 表示本帧预算用完了，该让出去
+        private bool SpendStep()
+        {
+            int frame = Time.frameCount;
+            if (frame != stepFrame)
+            {
+                stepFrame = frame;
+                stepsThisFrame = 0;
+            }
+            stepsThisFrame++;
+            return stepsThisFrame >= StepsPerFrame;
         }
 
         private IEnumerator RunBlock(Block b, RunContext ctx)
@@ -1890,8 +1911,17 @@ namespace SFSVizzyMod
         private void RefreshVars(RunContext ctx)
         {
             Dictionary<string, double> d = CtxxVars(ctx);
-            d.Clear();
-            WorldVars.Fill(Rb(ctx), d);
+            int frame = Time.frameCount;
+
+            // 世界变量（含建轨道）一帧只取一次：一帧跑 64 条积木时再逐条重算会卡
+            if (ctx == null || ctx.varsFrame != frame)
+            {
+                d.Clear();
+                WorldVars.Fill(Rb(ctx), d);
+                if (ctx != null) ctx.varsFrame = frame;
+            }
+
+            // 用户变量随时会变，每次照旧盖上去
             foreach (KeyValuePair<string, double> kv in userVars)
                 d[kv.Key] = kv.Value;
         }
