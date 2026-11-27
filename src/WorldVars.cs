@@ -84,6 +84,10 @@ namespace SFSVizzyMod
             {
                 vars["Heading"] = NormalizeAngle(r.rb2d.rotation - UpWorldAngle(loc));
                 vars["AngularVel"] = r.rb2d.angularVelocity;
+
+                // 推力方向偏天顶多少度：0 = 正向上，90 = 水平。机身角和推力方向差一个固定偏移，
+                // 所以判断"摆正没有"要用这个，不能用 Heading
+                vars["AttitudeError"] = NormalizeAngle(r.GetRotation() - ZenithAngle(loc));
             }
             catch (Exception) { }
 
